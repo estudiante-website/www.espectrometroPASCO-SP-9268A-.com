@@ -1,0 +1,1065 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Espectrómetro SP-9268A</title>
+
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: banco de laboratorio en penumbra. Vista superior | ocular | panel de control; vernier y cuaderno abajo.
+   Tema único oscuro a propósito: el espectrómetro se usa con el salón en penumbra. */
+:root{
+  --bg:#12161b; --panel:#1a2027; --panel-2:#212931; --line:#2e3943; --line-2:#3b4855;
+  --fg:#e1e6ea; --muted:#8e9aa5; --dim:#66727d;
+  --hammer:#76818b; --brass:#cfa85e; --brass-2:#9b7a3e; --steel:#aab3bb;
+  --ok:#6fc391; --warn:#e3a94e; --bad:#e2685c; --focus:#9fc8ff;
+  --display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg)}
+[hidden]{display:none!important}
+body{margin:0;font-family:var(--body);font-size:14px;line-height:1.45}
+*{box-sizing:border-box}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));
+  padding-block:18px 6px;max-width:1520px;margin:0 auto}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand .model{font-family:var(--mono);font-size:12px;color:var(--brass);letter-spacing:.08em}
+.brand h1{font-family:var(--display);font-weight:600;font-size:clamp(26px,3.4vw,36px);letter-spacing:.01em;margin:0;line-height:1;text-wrap:balance}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.hdr-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.app{display:grid;gap:14px;max-width:1520px;margin:0 auto;
+  padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));
+  padding-block:10px 40px;align-items:start;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);
+  grid-template-areas:"top eye panel" "vern vern panel" "book book book"}
+@media (max-width:1180px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"eye eye" "top panel" "vern vern" "book book"}}
+@media (max-width:760px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"eye" "top" "panel" "vern" "book"}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.a-top{grid-area:top}.a-eye{grid-area:eye}.a-panel{grid-area:panel}.a-vern{grid-area:vern}.a-book{grid-area:book}
+h2{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--steel);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-family:var(--mono);font-size:11px;letter-spacing:0;text-transform:none;color:var(--dim);font-weight:400}
+h3{font-family:var(--display);font-weight:600;font-size:14px;letter-spacing:.1em;text-transform:uppercase;margin:4px 0 0;color:var(--muted)}
+.hint{color:var(--muted);font-size:12.5px;margin:0}
+
+canvas{display:block;max-width:100%;touch-action:none}
+#top{width:100%;aspect-ratio:1/1;border-radius:8px;background:#0e1216;cursor:default}
+.eyewrap{position:relative;background:#040506;border-radius:10px;padding:10px;display:grid;place-items:center}
+#field{width:100%;max-width:620px;aspect-ratio:1/1;border-radius:50%}
+.eye-tag{position:absolute;left:14px;top:12px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.eye-tag.r{left:auto;right:14px}
+.eye-order{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font-family:var(--mono);font-size:13px;color:#f3e2c0;background:rgba(43,36,26,.88);border:1px solid var(--brass-2);border-radius:6px;padding:4px 10px;white-space:nowrap;pointer-events:none}
+
+.btn{background:var(--panel-2);border:1px solid var(--line-2);border-radius:7px;padding:7px 11px;cursor:pointer;line-height:1.2;transition:background .15s,border-color .15s}
+.btn:hover{background:#2a343e}
+.btn.small{padding:5px 8px;font-size:12.5px}
+.btn.on{border-color:var(--brass);color:#f5e3bd;background:#2c2719}
+.btn.danger.on{border-color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent}
+
+.adjbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.adj{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.adj-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.adj-head b{font-family:var(--display);letter-spacing:.1em;text-transform:uppercase;font-weight:600;font-size:13px;color:var(--steel)}
+.lockbtn{display:inline-flex;align-items:center;gap:6px}
+.lockbtn svg{width:14px;height:14px}
+.fine{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.knob{width:46px;height:46px;border-radius:50%;flex:none;cursor:ns-resize;position:relative;
+  background:repeating-conic-gradient(#3b4651 0 6deg,#2a333c 6deg 12deg);border:2px solid #1a2026;box-shadow:inset 0 0 0 6px #4a5661}
+.knob::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:12px;margin-left:-1.5px;background:var(--brass);border-radius:2px;transform-origin:50% 18px;transform:rotate(var(--rot,0deg))}
+.knob.disabled{opacity:.4;cursor:not-allowed}
+.fine .btn{min-width:38px;font-family:var(--mono)}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{background:none;border:none;border-bottom:2px solid transparent;padding:7px 10px;cursor:pointer;font-family:var(--display);font-size:14px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--brass)}
+.tabpane{display:flex;flex-direction:column;gap:12px}
+.ctl{display:flex;flex-direction:column;gap:5px}
+.ctl-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ctl label{font-size:13px}
+.val.ang{font-size:13px}.val.ang.ok{color:var(--ok)}.val.ang.warn{color:var(--warn)}
+.ctl .val{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--brass);height:22px}
+input[type=range]:disabled{opacity:.4}
+.seg{display:flex;flex-wrap:wrap;gap:4px}
+.sep{border:none;border-top:1px solid var(--line);margin:2px 0;width:100%}
+
+.tubes{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.tube{background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:8px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tube .sym{font-family:var(--display);font-size:22px;font-weight:600;line-height:1}
+.tube .nm{font-size:11px;color:var(--muted);text-align:center;line-height:1.15}
+.tube .sw{width:26px;height:4px;border-radius:2px;margin-top:3px}
+.tube[aria-pressed="true"]{border-color:var(--brass);background:#2c2719}
+.power{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lamp-dot{width:10px;height:10px;border-radius:50%;background:#333;box-shadow:none}
+.lamp-dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.timer{font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+.levels{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;align-items:center}
+.bubble{width:96px;height:96px}
+.shims{display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px;align-items:center;font-size:12.5px}
+.shims .n{font-family:var(--mono);color:var(--muted)}
+
+.guide{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;counter-reset:g}
+.guide li{display:grid;grid-template-columns:22px minmax(0,1fr) 14px;gap:8px;align-items:start;padding:6px 4px;border-radius:6px;counter-increment:g}
+.guide li::before{content:counter(g);font-family:var(--mono);font-size:11px;color:var(--dim);padding-top:2px;text-align:right}
+.guide li b{font-weight:600;display:block;font-size:13px}
+.guide li span{color:var(--muted);font-size:12.5px}
+.guide .st{width:10px;height:10px;border-radius:50%;margin-top:5px;background:transparent;border:1.5px solid var(--dim)}
+.guide .st.ok{background:var(--ok);border-color:var(--ok)}
+.guide .st.no{border-color:var(--warn)}
+.guide.nostatus .st{visibility:hidden}
+
+.vwrap{position:relative;background:#0b0d10;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+#vern{width:100%;height:170px;cursor:grab}
+#lupa{position:absolute;width:190px;height:190px;border-radius:50%;pointer-events:none;border:3px solid #222;box-shadow:0 8px 30px rgba(0,0,0,.6),inset 0 0 0 2px rgba(255,255,255,.08);display:none}
+.vtools{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.vtools .ctl{flex:1 1 200px}
+.vhead{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.vread{display:flex;align-items:baseline;gap:10px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:6px 12px}
+.vread-lbl{font-family:var(--display);font-weight:600;letter-spacing:.1em;text-transform:uppercase;font-size:12.5px;color:var(--muted)}
+.vread-num{font-family:var(--mono);font-size:24px;color:var(--brass);font-variant-numeric:tabular-nums;line-height:1.1}
+.vread-dec{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.vsteps{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.vsteps li::marker{color:var(--muted);font-family:var(--mono)}
+.vsteps .k{font-family:var(--mono);font-weight:500;padding:0 5px;border-radius:4px;color:#10151a}
+.k.cero{background:#e2685c}.k.base{background:#6fa8ff}.k.coin{background:#6fc391}.k.tot{background:var(--brass)}
+.vpract{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vpract input{background:#151a20;border:1px solid var(--line-2);border-radius:6px;padding:6px 8px;width:130px;font-family:var(--mono)}
+.vfb{font-size:13px}.vfb.ok{color:var(--ok)}.vfb.no{color:var(--warn)}
+
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-family:var(--display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px;color:var(--muted);background:var(--panel-2)}
+td input,td select{background:#151a20;border:1px solid var(--line-2);border-radius:5px;padding:4px 6px;width:100%;min-width:60px}
+td.num,td .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td.res{color:var(--brass);font-family:var(--mono)}
+tr.example td{color:var(--muted)}
+.bookbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.zbox{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;background:var(--panel-2);border:1px solid var(--line-2);border-radius:8px;padding:10px 12px}
+.zstep{display:flex;gap:10px;align-items:flex-start;min-width:0;flex:1 1 320px}
+.a-book>.zstep{flex:none}.zstep b{font-size:14px}.zstep .hint{margin-top:2px;max-width:70ch}
+.znum{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--brass);color:#14110a;font-family:var(--mono);font-size:12px;margin-top:1px}
+.zin{display:flex;align-items:center;gap:8px}
+.zsym{font-family:var(--mono);font-size:16px;color:var(--brass)}
+.zin input{background:#151a20;border:1px solid var(--line-2);border-radius:6px;padding:7px 9px;width:120px;font-size:15px}
+.zval{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.formula{margin:2px 0 0;font-family:var(--mono);font-size:13px;color:var(--fg)}
+.tsteps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}
+.tsteps .btn{text-align:left;font-size:12.5px;padding:6px 8px;display:flex;gap:6px;align-items:baseline}
+.tsteps .btn .n{font-family:var(--mono);color:var(--brass)}
+.tsteps .all{grid-column:1/-1;justify-content:center;border-color:var(--brass-2);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+td.na{color:var(--dim)}
+
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);opacity:0;
+  background:#2b241a;border:1px solid var(--brass-2);color:#f3e2c0;padding:10px 14px;border-radius:8px;max-width:min(520px,calc(100% - 32px));transition:.25s;pointer-events:none;z-index:30}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+dialog{background:var(--panel);color:var(--fg);border:1px solid var(--line-2);border-radius:12px;padding:18px;max-width:min(520px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(5,7,9,.65)}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+.chk input{margin-top:3px;accent-color:var(--brass)}
+.answer{font-family:var(--mono);font-size:12.5px;color:var(--muted);background:#151a20;border-radius:6px;padding:8px;white-space:normal}
+
+.credits{max-width:1520px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:0 32px;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:2px}
+.credits p{margin:0}.credits b{color:var(--fg);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="brand">
+    <span class="model">PASCO SP-9268A · STUDENT SPECTROMETER</span>
+    <h1>Espectrómetro de estudiante</h1>
+    <p>Simulador para el laboratorio de Física Moderna Experimental, basado en el manual 012-02135G. Autora: Yedida Aboulafia.</p>
+  </div>
+  <div class="hdr-actions">
+    <button class="btn" id="btnTeacher" type="button">Ajustes del docente</button>
+  </div>
+</header>
+
+<main class="app">
+  <section class="card a-eye">
+    <h2>Ocular del telescopio <small>15X Ramsden · imagen invertida</small></h2>
+    <div class="eyewrap">
+      <canvas id="field" width="600" height="600" aria-label="Vista por el ocular del telescopio"></canvas>
+      <span class="eye-tag" id="eyeTagL"></span>
+      <span class="eye-tag r" id="eyeTagR"></span>
+      <span class="eye-order" id="eyeOrder" hidden></span>
+    </div>
+    <div class="adjbar">
+      <div class="adj">
+        <div class="adj-head"><b>Telescopio</b>
+          <button class="btn small lockbtn" id="telLock" type="button"></button></div>
+        <div class="fine">
+          <button class="btn small" data-fine="tel" data-d="-10" type="button" title="−10′">«</button>
+          <button class="btn small" data-fine="tel" data-d="-1" type="button" title="−1′">‹</button>
+          <div class="knob" id="knobTel" tabindex="0" role="slider" aria-label="Ajuste fino del telescopio"></div>
+          <button class="btn small" data-fine="tel" data-d="1" type="button" title="+1′">›</button>
+          <button class="btn small" data-fine="tel" data-d="10" type="button" title="+10′">»</button>
+        </div>
+        <div class="ctl-row" id="phiRow"><span class="hint">Ángulo respecto al colimador</span><span class="val ang" id="phiV"></span></div>
+      </div>
+      <div class="adj">
+        <div class="adj-head"><b>Mesa</b>
+          <button class="btn small lockbtn" id="tabLock" type="button"></button></div>
+        <div class="fine">
+          <button class="btn small" data-fine="tab" data-d="-10" type="button" title="−10′">«</button>
+          <button class="btn small" data-fine="tab" data-d="-1" type="button" title="−1′">‹</button>
+          <div class="knob" id="knobTab" tabindex="0" role="slider" aria-label="Ajuste fino de la mesa"></div>
+          <button class="btn small" data-fine="tab" data-d="1" type="button" title="+1′">›</button>
+          <button class="btn small" data-fine="tab" data-d="10" type="button" title="+10′">»</button>
+        </div>
+        <div class="ctl-row"><span class="hint">Ángulo de la rejilla respecto a la luz</span><span class="val ang" id="psiV"></span></div>
+      </div>
+    </div>
+    <p class="hint">Con el tornillo de bloqueo suelto, gira a mano en la vista superior. Con el bloqueo apretado, usa la perilla de ajuste fino (arrástrala, usa la rueda del ratón o las flechas ← → del teclado; con Mayús avanza 10′).</p>
+  </section>
+
+  <section class="card a-top">
+    <h2>Vista superior <small id="topInfo"></small></h2>
+    <canvas id="top" width="600" height="600" aria-label="Vista superior del espectrómetro"></canvas>
+    <p class="hint">Arrastra el brazo del telescopio o la mesa giratoria. La lámpara está a la izquierda, frente a la rendija del colimador.</p>
+  </section>
+
+  <aside class="card a-panel">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="guia" aria-selected="true" type="button">Guía</button>
+      <button class="tab" role="tab" data-tab="fuente" aria-selected="false" type="button">Fuente</button>
+      <button class="tab" role="tab" data-tab="enfoque" aria-selected="false" type="button">Enfoque</button>
+      <button class="tab" role="tab" data-tab="mesa" aria-selected="false" type="button">Mesa</button>
+    </div>
+
+    <div class="tabpane" data-pane="guia">
+      <p class="hint">Pasos del manual en orden. El punto se pone verde cuando el ajuste está bien hecho.</p>
+      <ol class="guide" id="guide"></ol>
+    </div>
+
+    <div class="tabpane" data-pane="fuente" hidden>
+      <h3>Tubo espectral</h3>
+      <div class="tubes" id="tubes"></div>
+      <p class="hint" id="tubeNote"></p>
+      <div class="power">
+        <button class="btn" id="btnPower" type="button">Encender fuente</button>
+        <span class="lamp-dot" id="lampDot"></span>
+        <span class="timer" id="timer"></span>
+      </div>
+      <div class="ctl">
+        <div class="ctl-row"><label for="dist">Distancia lámpara–rendija</label><span class="val" id="distV"></span></div>
+        <input type="range" id="dist" min="0.5" max="6" step="0.1">
+      </div>
+      <hr class="sep">
+      <h3>Salón</h3>
+      <div class="seg">
+        <button class="btn" id="btnRoom" type="button"></button>
+        <button class="btn" id="btnCloth" type="button"></button>
+      </div>
+      <p class="hint">El manual recomienda medir en penumbra o cubrir el espectrómetro con una tela opaca: la luz del salón tapa las líneas débiles.</p>
+    </div>
+
+    <div class="tabpane" data-pane="enfoque" hidden>
+      <div class="ctl">
+        <div class="ctl-row"><label for="eye">Ocular (deslizar adentro/afuera)</label><span class="val">enfoca la retícula</span></div>
+        <input type="range" id="eye" min="0" max="10" step="0.02">
+      </div>
+      <div class="ctl">
+        <div class="ctl-row"><label for="ret">Rotación de la retícula</label><button class="btn small" id="retLock" type="button"></button></div>
+        <input type="range" id="ret" min="-12" max="12" step="0.02">
+        <div class="ctl-row"><span class="hint">Inclinación del hilo</span><span class="val ang" id="retV"></span></div>
+      </div>
+      <hr class="sep">
+      <div class="ctl-row"><span>Enfocar a infinito</span><button class="btn small" id="btnWindow" type="button"></button></div>
+      <div class="ctl">
+        <div class="ctl-row"><label for="tel">Enfoque del telescopio</label><span class="val">perilla de enfoque</span></div>
+        <input type="range" id="tel" min="0" max="10" step="0.02">
+      </div>
+      <div class="ctl">
+        <div class="ctl-row"><label for="col">Enfoque del colimador</label><span class="val">no toques el telescopio</span></div>
+        <input type="range" id="col" min="0" max="10" step="0.02">
+      </div>
+      <hr class="sep">
+      <div class="ctl">
+        <div class="ctl-row"><label for="slitW">Ancho de rendija</label><span class="val" id="slitWV"></span></div>
+        <input type="range" id="slitW" min="0.02" max="1" step="0.01">
+      </div>
+      <div class="ctl">
+        <div class="ctl-row"><label for="slitRot">Rotación de la rendija</label><button class="btn small" id="slitLock" type="button"></button></div>
+        <input type="range" id="slitRot" min="-8" max="8" step="0.02">
+        <div class="ctl-row"><span class="hint">Inclinación de la rendija</span><span class="val ang" id="slitRotV"></span></div>
+      </div>
+    </div>
+
+    <div class="tabpane" data-pane="mesa" hidden>
+      <h3>Elemento sobre la mesa</h3>
+      <div class="seg" id="elemSeg">
+        <button class="btn" data-el="none" type="button">Ninguno</button>
+        <button class="btn" data-el="grating" type="button">Rejilla 600 l/mm</button>
+        <button class="btn" data-el="prism" type="button">Prisma</button>
+      </div>
+      <div class="ctl-row" id="gratOrientRow"><span>Orientación de la rejilla</span><button class="btn small" id="btnGratOrient" type="button"></button></div>
+      <hr class="sep">
+      <h3>Base del espectrómetro</h3>
+      <div class="levels">
+        <canvas class="bubble" id="bubBase" width="192" height="192" aria-label="Nivel de burbuja de la base"></canvas>
+        <div class="shims" id="shims"></div>
+      </div>
+      <p class="hint">Calza la base de madera con tarjetas (≈0.15 mm cada una) hasta centrar la burbuja.</p>
+      <h3>Mesa del espectrómetro</h3>
+      <div class="levels">
+        <canvas class="bubble" id="bubTab" width="192" height="192" aria-label="Nivel de burbuja de la mesa"></canvas>
+        <div class="ctl" id="screws"></div>
+      </div>
+      <p class="hint">Tres tornillos de nivelación debajo de la mesa. Nivela la base primero: la mesa debe quedar nivelada respecto a los ejes del colimador y del telescopio.</p>
+    </div>
+  </aside>
+
+  <section class="card a-vern">
+    <h2>Escala vernier <small>resolución 1′ de arco · usa la lupa</small></h2>
+    <div class="vhead">
+      <div class="seg" id="vmode" role="group" aria-label="Modo de lectura">
+        <button class="btn small" data-vm="directa" type="button">Lectura directa</button>
+        <button class="btn small" data-vm="guiada" type="button">Paso a paso</button>
+        <button class="btn small" data-vm="practica" type="button">Practicar</button>
+      </div>
+      <div class="vread" id="vread">
+        <span class="vread-lbl">Lectura</span>
+        <span class="vread-num" id="vreadNum"></span>
+        <span class="vread-dec" id="vreadDec"></span>
+      </div>
+    </div>
+    <ol class="vsteps" id="vsteps" hidden></ol>
+    <div class="vpract" id="vpract" hidden>
+      <label for="vguess">Escribe tu lectura</label>
+      <input id="vguess" placeholder="155 15" autocomplete="off">
+      <button class="btn small" id="vcheck" type="button">Revisar</button>
+      <span id="vfeedback" class="vfb"></span>
+    </div>
+    <div class="vwrap"><canvas id="vern" aria-label="Escala vernier"></canvas><canvas id="lupa" width="380" height="380"></canvas></div>
+    <div class="vtools">
+      <div class="ctl">
+        <div class="ctl-row"><label for="vzoom">Acercar escala</label><span class="val" id="vzoomV"></span></div>
+        <input type="range" id="vzoom" min="1" max="6" step="0.1" value="1.3">
+      </div>
+      <button class="btn small" id="vCenter" type="button">Centrar en el vernier</button>
+    </div>
+    <p class="hint" id="vhint"></p>
+  </section>
+
+  <section class="card a-book">
+    <h2>Cuaderno de datos <small>d = 1/600 mm = 1666.7 nm · A = 60°</small></h2>
+    <div class="zbox">
+      <div class="zstep"><span class="znum">1</span><div>
+        <b>Cero θ₀</b>
+        <p class="hint">Lectura del vernier con el telescopio frente al colimador, sobre la rendija sin desviar. Se mide una sola vez, antes de las líneas, y sirve para todas mientras no muevas la mesa.</p>
+      </div></div>
+      <div class="zin"><label for="t0in" class="sr">θ₀</label><span class="zsym">θ₀ =</span><input id="t0in" class="num" placeholder="155 15" autocomplete="off"><span class="zval" id="t0val"></span></div>
+    </div>
+    <div class="zstep"><span class="znum">2</span><div>
+      <b>Líneas</b>
+      <p class="formula">θ = |lectura − θ₀| &nbsp;→&nbsp; <span id="fRej">rejilla: λ = d · sen θ / n</span> &nbsp;·&nbsp; prisma: n = sen((A + θ)/2) / sen(A/2)</p>
+    </div></div>
+    <div class="tablewrap">
+      <table>
+        <thead><tr id="bookHead"></tr></thead>
+        <tbody id="book"></tbody>
+      </table>
+    </div>
+    <div class="bookbar">
+      <button class="btn small" id="addRow" type="button">Agregar fila</button>
+      <button class="btn small" id="copyCsv" type="button">Copiar tabla (CSV)</button>
+      <button class="btn small danger" id="clearBook" type="button">Borrar todo</button>
+      <span class="hint">Los ángulos van en grados y minutos: <span class="num">155 15</span> = 155° 15′. Con el prisma cada línea necesita su propio θ₀, porque se gira la mesa: por eso solo las filas de prisma tienen casilla θ₀.</span>
+    </div>
+  </section>
+</main>
+
+<footer class="credits">
+  <p><b>Autora:</b> Yedida Aboulafia, con la ayuda de Claude.</p>
+  <p>La Universidad de Panamá tiene autorización para utilizar esta simulación en el curso de Física Moderna Experimental.</p>
+</footer>
+
+<dialog id="teacher">
+  <h2 style="margin-bottom:10px">Ajustes del docente</h2>
+  <div class="seg">
+    <button class="btn" id="tRandom" type="button">Nuevo desajuste aleatorio</button>
+  </div>
+  <p class="hint" style="margin-top:8px">“Nuevo desajuste” desordena enfoques, nivelación, retícula, rendija y montaje de la rejilla, y cambia el cero de la escala.</p>
+  <hr class="sep" style="margin:10px 0">
+  <h3>Clave del docente</h3>
+  <p class="hint">Desbloquea las opciones para completar etapas y ver la respuesta del tubo misterioso.</p>
+  <form id="tKeyForm" class="seg" style="margin-top:6px;align-items:center">
+    <label for="tKey" class="sr">Clave del docente</label>
+    <input type="password" id="tKey" placeholder="Clave del docente" autocomplete="off" style="background:#151a20;border:1px solid var(--line-2);border-radius:6px;padding:6px 8px;width:180px">
+    <button class="btn" type="submit">Desbloquear</button>
+    <span class="hint" id="tKeyMsg"></span>
+  </form>
+  <div id="tLocked" hidden>
+    <h3 style="margin-top:12px">Completar etapas</h3>
+    <p class="hint">Da por hecho un paso de la guía, varios o todos. El instrumento queda ajustado como si el paso se hubiera hecho.</p>
+    <div id="tSteps" class="tsteps"></div>
+    <hr class="sep" style="margin:10px 0">
+    <h3>Tubo misterioso</h3>
+    <div class="ctl-row"><span class="hint">Respuesta del tubo sin etiqueta.</span><button class="btn small" id="tReveal" type="button">Mostrar respuesta</button></div>
+    <div class="answer" id="tAnswer" hidden></div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" id="tClose" type="button">Cerrar</button></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const DEG=Math.PI/180, F_MM=178, D_NM=1e6/600, FOV=3.6, SLIT_LEN=6, A_PRISM=60;
+const SLIT_HALF=Math.atan(SLIT_LEN/2/F_MM)/DEG;
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const wrap360=a=>((a%360)+360)%360;
+const wrap180=a=>{a=wrap360(a);return a>180?a-360:a};
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const sgn=()=>Math.random()<.5?-1:1;
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);
+  return s*(1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x));}
+
+// Vidrio flint denso (Sellmeier, tipo SF2): n_d ≈ 1.648
+function nGlass(lnm){const l2=(lnm/1000)**2;
+  return Math.sqrt(1+1.40301821*l2/(l2-0.0105795466)+0.231767504*l2/(l2-0.0493226978)+0.939056586*l2/(l2-112.405955));}
+
+// Líneas en nm con intensidad visual relativa (aprox. a lo que se ve en un tubo de descarga)
+const LAMPS={
+ H:{sym:"H",name:"Hidrógeno",glow:"#e0729f",gain:1.0,lines:[[656.28,1],[486.13,.4],[434.05,.17],[410.17,.07],[397.01,.025]]},
+ He:{sym:"He",name:"Helio",glow:"#f5c9a8",gain:1.0,lines:[[706.52,.38],[667.82,.42],[587.56,1],[504.77,.05],[501.57,.3],[492.19,.14],[471.31,.12],[447.15,.42],[438.79,.06],[402.62,.08],[396.47,.03]]},
+ Ne:{sym:"Ne",name:"Neón",glow:"#ff6b3f",gain:1.0,lines:[[533.08,.08],[534.11,.1],[540.06,.16],[576.44,.08],[582.02,.08],[585.25,.9],[588.19,.42],[594.48,.55],[597.55,.18],[603.00,.32],[607.43,.48],[609.62,.48],[614.31,.72],[616.36,.4],[621.73,.32],[626.65,.52],[630.48,.32],[633.44,.56],[638.30,.6],[640.22,1],[650.65,.75],[653.29,.32],[659.90,.42],[667.83,.4],[671.70,.22],[692.95,.42],[703.24,.6],[717.39,.22],[724.52,.3]]},
+ Ar:{sym:"Ar",name:"Argón",glow:"#b8a4ff",gain:1.1,lines:[[415.86,.28],[419.83,.16],[420.07,.26],[425.94,.2],[426.63,.15],[427.22,.16],[430.01,.16],[433.36,.1],[434.81,.3],[451.07,.16],[454.51,.15],[457.94,.1],[460.96,.15],[465.79,.15],[472.69,.16],[476.49,.3],[480.60,.36],[484.78,.15],[487.99,.46],[496.51,.15],[501.72,.1],[549.59,.08],[555.87,.08],[560.67,.1],[603.21,.1],[696.54,.6],[706.72,.5],[714.70,.15],[727.29,.3],[738.40,.5],[750.39,.7],[763.51,.9]]},
+ Kr:{sym:"Kr",name:"Kriptón",glow:"#e9e7ff",gain:1.0,lines:[[427.40,.25],[431.96,.25],[436.26,.15],[437.61,.1],[445.39,.15],[446.37,.25],[450.24,.2],[465.89,.05],[473.90,.1],[483.21,.05],[557.03,.9],[587.09,1],[645.63,.05],[758.74,.4],[760.15,.6],[768.52,.2],[769.45,.4]]},
+ Hg:{sym:"Hg",name:"Mercurio",glow:"#b9d3ff",gain:1.25,lines:[[404.66,.38],[407.78,.09],[435.83,.9],[491.60,.05],[546.07,1],[576.96,.55],[579.07,.55],[623.44,.03],[690.75,.02]]},
+ Na:{sym:"Na",name:"Sodio",glow:"#ffbe45",gain:1.3,lamp:true,lines:[[588.995,1],[589.592,.5],[568.27,.04],[568.82,.06],[615.42,.03],[616.07,.04],[498.28,.02]]},
+ W:{sym:"W",name:"Luz blanca",glow:"#ffd8a0",gain:.9,lamp:true,cont:true,lines:[]},
+ X:{sym:"?",name:"Misterioso",glow:"#888",gain:1,lines:[]}
+};
+(function(){const T=2800,c2=1.4388e7,ref=600,f=l=>Math.pow(l,-5)/(Math.exp(c2/(l*T))-1),n=f(ref);
+  for(let l=380;l<=760;l+=0.5)LAMPS.W.lines.push([l,0.06*f(l)/n]);})();
+const MYSTERY_POOL=["H","He","Ne","Ar","Kr","Hg","Na"];
+const EFF=[0.025,0.07,0.24,0.10,0.34,0.09,0.03]; // n = −3..+3 (rejilla con blaze leve hacia +)
+
+function wlRGB(l){let r=0,g=0,b=0;
+  if(l>=380&&l<440){r=-(l-440)/60;b=1}else if(l>=440&&l<490){g=(l-440)/50;b=1}
+  else if(l>=490&&l<510){g=1;b=-(l-510)/20}else if(l>=510&&l<580){r=(l-510)/70;g=1}
+  else if(l>=580&&l<645){r=1;g=-(l-645)/65}else if(l>=645&&l<=780){r=1}
+  let f=1; if(l<430)f=0.12+0.88*Math.pow(clamp((l-380)/50,0,1),1.2); if(l>650)f=Math.pow(clamp((760-l)/110,0.03,1),1.3);
+  return [Math.pow(r,2.2)*f,Math.pow(g,2.2)*f,Math.pow(b,2.2)*f];}
+
+/* ---------------- Estado ---------------- */
+const S={lamp:"H",mystery:"Hg",power:false,onSince:0,dist:1.0,room:true,cloth:false,
+  element:"none",gratV:true,phi:30,B:12,telLock:false,tabLock:false,
+  eye:5,eyeT:5,tel:5,telT:5,col:5,colT:5,slitW:0.15,slitRot:0,slitLock:true,ret:0,retLock:true,
+  shims:[0,0,0],desk:[0,0,0],screws:[0,0,0],tab0:[0,0],mountErr:0.8,prismMount:70,R0:155.2,window:false};
+const TS={digital:false,guide:true,rays:true,phi:true,order:true};
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k){try{const v=localStorage.getItem(k);return v?JSON.parse(v):null}catch(e){return null}}
+
+function randomize(aligned){
+  S.mdone={};
+  S.eyeT=rnd(3,7);S.telT=rnd(3,7);S.colT=rnd(3,7);
+  S.R0=Math.round(rnd(0,360)*60)/60;S.mountErr=sgn()*rnd(0.3,1.4);S.prismMount=70+rnd(-4,4);
+  S.mystery=MYSTERY_POOL[Math.floor(Math.random()*MYSTERY_POOL.length)];
+  S.shims=[0,0,0];S.screws=[0,0,0];S.window=false;
+  if(aligned){
+    S.desk=[0,0,0];S.tab0=[0,0];S.eye=S.eyeT;S.tel=S.telT;S.col=S.colT;S.ret=0;S.slitRot=0;
+    S.retLock=true;S.slitLock=true;S.element="grating";S.gratV=true;S.B=-S.mountErr;S.phi=0;
+    S.telLock=true;S.tabLock=true;S.slitW=0.12;S.room=false;S.cloth=false;
+  }else{
+    S.desk=[rnd(0,.9),rnd(0,.9),rnd(0,.9)];S.tab0=[rnd(-.45,.45),rnd(-.45,.45)];
+    const off=()=>sgn()*rnd(1.2,3);
+    S.eye=clamp(S.eyeT+off(),0,10);S.tel=clamp(S.telT+off(),0,10);S.col=clamp(S.colT+off(),0,10);
+    S.ret=sgn()*rnd(2,8);S.slitRot=sgn()*rnd(1.5,5);S.retLock=true;S.slitLock=true;
+    S.element="none";S.gratV=true;S.B=sgn()*rnd(8,25);S.phi=rnd(20,45);
+    S.telLock=false;S.tabLock=false;S.slitW=0.35;S.room=true;S.cloth=false;
+  }
+}
+
+/* ---------------- Física ---------------- */
+const FEET=[90,210,330], SCREWS=[90,210,330];
+function plane(h,ang,R){let gx=0,gy=0;for(let k=0;k<3;k++){gx+=h[k]*Math.cos(ang[k]*DEG);gy+=h[k]*Math.sin(ang[k]*DEG)}
+  const s=2/(3*R);return [Math.atan(gx*s)/DEG,Math.atan(gy*s)/DEG];}
+function baseTilt(){return plane([0,1,2].map(k=>S.desk[k]+S.shims[k]*0.15),FEET,150)}
+function relTilt(){const p=plane(S.screws.map(s=>0.5*s),SCREWS,30);const tx=p[0]+S.tab0[0],ty=p[1]+S.tab0[1];
+  const c=Math.cos(S.B*DEG),s=Math.sin(S.B*DEG);return [tx*c-ty*s,tx*s+ty*c];}
+function tableTilt(){const b=baseTilt(),r=relTilt();return [b[0]+r[0],b[1]+r[1]]}
+function blurs(){const e=S.eye-S.eyeT,t=S.tel-S.telT,c=S.col-S.colT;
+  return {cross:Math.abs(e)*0.05,img:Math.hypot(e*0.05,(t-c)*0.12),win:Math.hypot(e*0.05,t*0.12)};}
+function lampKey(){return S.lamp==="X"?S.mystery:S.lamp}
+function lampGain(){return S.power?LAMPS[lampKey()].gain/(1+Math.pow((S.dist-0.5)/2.2,2)):0}
+function psiGrating(){return wrap180(S.B+S.mountErr)}
+function vernier(){return wrap360(S.R0+S.phi-S.B)}
+
+function refract(d,n,eta){const ci=-(d[0]*n[0]+d[1]*n[1]);const k=1-eta*eta*(1-ci*ci);if(k<0)return null;
+  const a=eta*ci-Math.sqrt(k);return [eta*d[0]+a*n[0],eta*d[1]+a*n[1]];}
+function fresnelT(ci,n1,n2){const si=Math.sqrt(Math.max(0,1-ci*ci)),st=n1/n2*si;if(st>=1)return 0;const ct=Math.sqrt(1-st*st);
+  const rs=((n1*ci-n2*ct)/(n1*ci+n2*ct))**2,rp=((n1*ct-n2*ci)/(n1*ct+n2*ci))**2;return 1-(rs+rp)/2;}
+function tracePrism(e,lam){
+  const n=nGlass(lam),beta=S.B+S.prismMount,res=[null,null,null,null];
+  const d=[Math.cos(e*DEG),Math.sin(e*DEG)];
+  const N=[beta+60,beta-60].map(a=>[Math.cos(a*DEG),Math.sin(a*DEG)]);
+  const ci=N.map(v=>-(d[0]*v[0]+d[1]*v[1]));
+  const sum=Math.max(0,ci[0])+Math.max(0,ci[1]);
+  for(let i=0;i<2;i++){
+    if(ci[i]<=0.02)continue;
+    const w=ci[i]/Math.max(1,sum),nv=N[i],mv=N[1-i],T1=fresnelT(ci[i],1,n);
+    const rd=[d[0]+2*ci[i]*nv[0],d[1]+2*ci[i]*nv[1]];
+    res[2+i]={phi:Math.atan2(rd[1],rd[0])/DEG,amp:w*(1-T1)};
+    const t=refract(d,nv,1/n);if(!t)continue;
+    const c2=t[0]*mv[0]+t[1]*mv[1];if(c2<=0)continue;
+    const o=refract(t,[-mv[0],-mv[1]],n);if(!o)continue;
+    res[i]={phi:Math.atan2(o[1],o[0])/DEG,amp:w*T1*fresnelT(c2,n,1)};
+  }
+  return res;
+}
+function computeImages(){
+  const out=[];if(!S.power)return out;
+  const L=LAMPS[lampKey()],g=lampGain()*(L.cont?1:1),eps=Math.atan(S.slitW/F_MM)/DEG,tau=relTilt()[1];
+  const add=(p0,p1,lam,amp,vx,m,kind)=>{if(amp<1e-4)return;out.push({p0:wrap180(p0),p1:wrap180(p1),v:Math.sin(p0*DEG)*tau+(vx||0),lam,amp,rgb:wlRGB(lam),m,kind})};
+  const psi=psiGrating(),cp=Math.abs(Math.cos(psi*DEG));
+  for(const [lam,I] of L.lines){
+    const a=I*g;
+    if(S.element==="none"){add(0,eps,lam,a,0,0,"directa");continue}
+    if(S.element==="grating"){
+      for(let m=-3;m<=3;m++){
+        const eff=EFF[m+3]*cp;
+        if(S.gratV){
+          const f=e=>{const s=Math.sin((e-psi)*DEG)+m*lam/D_NM;return Math.abs(s)<=1?psi+Math.asin(s)/DEG:NaN};
+          const p0=f(0),p1=f(eps);if(isNaN(p0)||isNaN(p1))continue;add(p0,p1,lam,a*eff,0,m,"rejilla");
+        }else{const s=m*lam/D_NM;if(Math.abs(s)>1)continue;add(0,eps,lam,a*eff,Math.asin(s)/DEG,m,"rejillaH")}
+      }
+      continue;
+    }
+    const r0=tracePrism(0,lam),r1=tracePrism(eps,lam);
+    for(let i=0;i<4;i++)if(r0[i]&&r1[i])add(r0[i].phi,r1[i].phi,lam,a*r0[i].amp*(i<2?1.6:1.3),0,null,i<2?"prisma":"reflejo");
+  }
+  return out;
+}
+
+/* ---------------- Vista del ocular ---------------- */
+function colorName(l){return l<450?"violeta":l<495?"azul":l<520?"verde azulado":l<565?"verde":l<590?"amarilla":l<625?"naranja":"roja"}
+function lineAtHair(){
+  if(!S.power||S.window||LAMPS[lampKey()].cont)return null;
+  let best=null,bd=1e9;
+  for(const im of IMG){if(im.amp<0.004||im.kind==="rejillaH")continue;const d=Math.abs(wrap180(S.phi-(im.p0+im.p1)/2));if(d<bd){bd=d;best=im}}
+  return best&&bd<0.4?best:null;
+}
+const fieldC=$("#field"),fctx=fieldC.getContext("2d");
+const FW=600;fieldC.width=FW;fieldC.height=FW;
+const fimg=fctx.createImageData(FW,FW),fbuf=new Float32Array(FW*FW*3);
+let scene=null;
+function makeScene(W){
+  const c=document.createElement("canvas");c.width=c.height=W;const g=c.getContext("2d");
+  let gr=g.createLinearGradient(0,0,0,W);gr.addColorStop(0,"#5f8fc4");gr.addColorStop(.6,"#a9c6df");gr.addColorStop(1,"#d9e3e8");
+  g.fillStyle=gr;g.fillRect(0,0,W,W);
+  g.fillStyle="rgba(255,255,255,.55)";for(let i=0;i<5;i++){g.beginPath();g.ellipse(rnd(0,W),rnd(40,W*.35),rnd(60,140),rnd(12,24),0,0,7);g.fill()}
+  g.fillStyle="#6f8a72";g.beginPath();g.moveTo(0,W*.62);for(let x=0;x<=W;x+=20)g.lineTo(x,W*.6-Math.sin(x/90)*18-Math.sin(x/37)*6);g.lineTo(W,W);g.lineTo(0,W);g.fill();
+  const bl=[[40,.38,90],[150,.26,70],[235,.42,110],[360,.3,80],[455,.47,95]];
+  for(const [x,top,w] of bl){g.fillStyle="#cfc8bd";g.fillRect(x,W*top,w,W);g.fillStyle="#9fa7ad";g.fillRect(x+w-12,W*top,12,W);
+    g.fillStyle="#4b5a68";for(let y=W*top+12;y<W;y+=22)for(let xx=x+8;xx<x+w-18;xx+=16)g.fillRect(xx,y,8,12);}
+  g.strokeStyle="#333";g.lineWidth=3;g.beginPath();g.moveTo(195,W*.26);g.lineTo(195,W*.08);g.stroke();
+  g.lineWidth=1.5;for(let y=W*.1;y<W*.26;y+=14){g.beginPath();g.moveTo(188,y);g.lineTo(202,y);g.stroke()}
+  g.fillStyle="#2f4433";const palm=(x,y)=>{g.fillRect(x-3,y,6,W-y);for(let k=0;k<7;k++){g.save();g.translate(x,y);g.rotate(-1.2+k*.4);g.beginPath();g.ellipse(26,0,30,6,0,0,7);g.fill();g.restore()}};
+  palm(120,W*.55);palm(540,W*.5);
+  return c;
+}
+const tmpS=document.createElement("canvas"),tmpB=document.createElement("canvas");
+let IMG=[];
+function renderField(){
+  const W=FW,k=W/FOV,cx=W/2,cy=W/2,b=fbuf;b.fill(0);
+  const bl=blurs();
+  const stray=(S.room?0.10:0.0009)*(S.cloth?0.22:1)+(S.power?0.0012*lampGain():0);
+  const sr=S.room?[1,.93,.82]:[.9,.95,1];
+  if(S.window){
+    if(!scene)scene=makeScene(W);
+    const px=bl.win*k,sc=clamp(px/1.6,1,60),sw=Math.max(4,Math.round(W/sc));
+    tmpS.width=tmpS.height=sw;const sg=tmpS.getContext("2d");sg.imageSmoothingQuality="high";
+    sg.save();sg.translate(sw,sw);sg.rotate(Math.PI);sg.drawImage(scene,0,0,sw,sw);sg.restore();
+    tmpB.width=tmpB.height=W;const bg=tmpB.getContext("2d");bg.imageSmoothingEnabled=true;bg.imageSmoothingQuality="high";bg.drawImage(tmpS,0,0,W,W);
+    const d=bg.getImageData(0,0,W,W).data;
+    for(let i=0,j=0;i<d.length;i+=4,j+=3){b[j]=Math.pow(d[i]/255,2.2)*.55;b[j+1]=Math.pow(d[i+1]/255,2.2)*.55;b[j+2]=Math.pow(d[i+2]/255,2.2)*.55}
+  }else{
+    const sig=Math.max(0.55,bl.img*k),r2=Math.SQRT2*sig,hh=SLIT_HALF*k,tilt=Math.tan(S.slitRot*DEG);
+    for(const im of IMG){
+      const r0=wrap180(im.p0-S.phi),r1=wrap180(im.p1-S.phi);
+      if(Math.min(Math.abs(r0),Math.abs(r1))>FOV/2+0.4)continue;
+      const lo=cx+Math.min(r0,r1)*k,hi=cx+Math.max(r0,r1)*k,yc=cy+im.v*k;
+      const amp=im.amp*2.6,c=im.rgb;
+      const y0=Math.max(0,Math.floor(yc-hh-4*sig)),y1=Math.min(W-1,Math.ceil(yc+hh+4*sig));
+      for(let y=y0;y<=y1;y++){
+        const dy=y-yc,vy=0.5*(erf((dy+hh)/r2)-erf((dy-hh)/r2));if(vy<1e-3)continue;
+        const sh=dy*tilt,L=lo+sh,H=hi+sh;
+        const x0=Math.max(0,Math.floor(L-4*sig)),x1=Math.min(W-1,Math.ceil(H+4*sig));
+        const row=y*W;
+        for(let x=x0;x<=x1;x++){const h=0.5*(erf((x-L)/r2)-erf((x-H)/r2));const v=amp*vy*h;if(v<1e-5)continue;
+          const j=(row+x)*3;b[j]+=v*c[0];b[j+1]+=v*c[1];b[j+2]+=v*c[2];}
+      }
+    }
+  }
+  const D=fimg.data,rs=W/2-3,rs2=rs*rs,ga=Math.cos(S.ret*DEG),gb=Math.sin(S.ret*DEG);
+  const sc=Math.max(0.75,bl.cross*k),ca=0.92*Math.min(1,1.1/sc),inv=1/(2*sc*sc);
+  const seed=(Math.random()*1e4)|0;
+  for(let y=0;y<W;y++){for(let x=0;x<W;x++){
+    const i=y*W+x,j=i*3,o=i*4,dx=x-cx+.5,dy=y-cy+.5,r=dx*dx+dy*dy;
+    if(r>(rs+2)*(rs+2)){D[o]=3;D[o+1]=4;D[o+2]=5;D[o+3]=255;continue}
+    let R=b[j]+stray*sr[0],G=b[j+1]+stray*sr[1],B=b[j+2]+stray*sr[2];
+    const Lm=.2126*R+.7152*G+.0722*B,wh=0.3*Math.max(0,Lm-0.45);R+=wh;G+=wh;B+=wh;
+    const vg=1-0.28*Math.pow(r/rs2,2);R*=vg;G*=vg;B*=vg;
+    R=1-Math.exp(-1.7*R);G=1-Math.exp(-1.7*G);B=1-Math.exp(-1.7*B);
+    const d1=Math.abs(dx*ga-dy*gb),d2=Math.abs(dx*gb+dy*ga),dm=Math.min(d1,d2);
+    if(dm<6*sc){const a=ca*Math.exp(-dm*dm*inv);R=R*(1-a)+.012*a;G=G*(1-a)+.012*a;B=B*(1-a)+.012*a}
+    const h=((x*73856093)^(y*19349663)^seed)&1023,nz=(h/1023-.5)*0.06;R*=1+nz;G*=1+nz;B*=1+nz;
+    let e=1;const rr=Math.sqrt(r);if(rr>rs)e=clamp(1-(rr-rs)/2,0,1);
+    D[o]=clamp(255*(Math.pow(clamp(R,0,1),1/2.2))*e,3,255);
+    D[o+1]=clamp(255*(Math.pow(clamp(G,0,1),1/2.2))*e,4,255);
+    D[o+2]=clamp(255*(Math.pow(clamp(B,0,1),1/2.2))*e,5,255);D[o+3]=255;
+  }}
+  fctx.putImageData(fimg,0,0);
+  $("#eyeTagL").textContent=S.window?"objeto lejano":(S.power?LAMPS[lampKey()].name.replace("Misterioso","?"):"lámpara apagada");
+  $("#eyeTagR").textContent=S.telLock?"bloqueado":"libre";
+  {const eo=$("#eyeOrder"),im=lineAtHair();eo.hidden=!(TS.order&&im&&S.element==="grating");
+    if(!eo.hidden)eo.textContent=im.m===0?"orden 0 · rendija sin desviar":`orden ${Math.abs(im.m)} · línea ${colorName(im.lam)}`;}
+  if(S.lamp==="X")$("#eyeTagL").textContent=S.power?"tubo misterioso":"lámpara apagada";
+}
+
+/* ---------------- Vista superior ---------------- */
+const topC=$("#top"),tctx=topC.getContext("2d");
+let TW=600;
+function sizeTop(){const r=topC.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);TW=Math.max(260,Math.round(r.width*dpr));topC.width=TW;topC.height=TW}
+function arm(g,a,r0,r1,w,fill,stroke){g.save();g.rotate(-a*DEG);g.fillStyle=fill;g.strokeStyle=stroke;g.lineWidth=1;
+  g.beginPath();g.roundRect(r0,-w/2,r1-r0,w,w*.18);g.fill();g.stroke();g.restore();}
+function renderTop(){
+  const W=TW,g=tctx,c=W/2,u=W/600;
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,W);
+  g.fillStyle="#0e1216";g.fillRect(0,0,W,W);
+  g.save();g.translate(c,c);
+  // tablero de madera
+  const wood=g.createLinearGradient(-280*u,0,280*u,0);wood.addColorStop(0,"#4a2e1d");wood.addColorStop(.5,"#5b3a25");wood.addColorStop(1,"#47301f");
+  g.fillStyle=wood;g.beginPath();g.roundRect(-285*u,-170*u,570*u,340*u,10*u);g.fill();
+  g.strokeStyle="rgba(0,0,0,.25)";g.lineWidth=1;for(let y=-160;y<170;y+=11){g.beginPath();g.moveTo(-285*u,y*u);g.bezierCurveTo(-90*u,(y+4)*u,90*u,(y-4)*u,285*u,y*u);g.stroke()}
+  // calzas
+  FEET.forEach((a,k)=>{if(!S.shims[k])return;const x=Math.cos(a*DEG)*230*u,y=-Math.sin(a*DEG)*140*u;g.fillStyle="#e9e4d4";g.fillRect(x-14*u,y-9*u,28*u,18*u);
+    g.fillStyle="#555";g.font=`${10*u}px IBM Plex Mono, monospace`;g.textAlign="center";g.fillText(S.shims[k],x,y+3.5*u)});
+  // haces
+  const lampOn=S.power&&!S.window;
+  if(lampOn){
+    g.save();g.globalCompositeOperation="lighter";
+    g.strokeStyle=hexA(LAMPS[lampKey()].glow,.35);g.lineWidth=14*u;g.beginPath();g.moveTo(-200*u,0);g.lineTo(0,0);g.stroke();
+    if(TS.rays){
+      const step=LAMPS[lampKey()].cont?6:1;
+      for(let i=0;i<IMG.length;i+=step){const im=IMG[i];const a=Math.min(.55,im.amp*1.6*step);if(a<.01)continue;
+        const c3=im.rgb.map(v=>Math.round(255*Math.pow(clamp(v*1.4,0,1),1/2.2)));
+        g.strokeStyle=`rgba(${c3[0]},${c3[1]},${c3[2]},${a})`;g.lineWidth=2*u;g.beginPath();g.moveTo(0,0);
+        g.lineTo(Math.cos(im.p0*DEG)*270*u,-Math.sin(im.p0*DEG)*270*u);g.stroke();}
+    }
+    g.restore();
+  }
+  // base metálica
+  let gr=g.createRadialGradient(-30*u,-30*u,10*u,0,0,120*u);gr.addColorStop(0,"#8d98a1");gr.addColorStop(1,"#5c666f");
+  g.fillStyle=gr;g.beginPath();g.arc(0,0,112*u,0,7);g.fill();g.strokeStyle="#3d454c";g.lineWidth=2*u;g.stroke();
+  // placa de grados (gira con el telescopio)
+  g.strokeStyle="#b89252";g.lineWidth=12*u;g.beginPath();g.arc(0,0,96*u,0,7);g.stroke();
+  g.strokeStyle="#3a2c12";g.lineWidth=1;
+  for(let t=0;t<360;t+=5){const a=(S.phi+t)*DEG,r1=91*u,r2=t%10?96*u:101*u;g.beginPath();g.moveTo(Math.cos(a)*r1,-Math.sin(a)*r1);g.lineTo(Math.cos(a)*r2,-Math.sin(a)*r2);g.stroke()}
+  // ventanita del vernier (fija a la base de la mesa)
+  {const a=(S.B+90)*DEG;g.save();g.rotate(-a);g.fillStyle="#cfd5da";g.fillRect(84*u,-9*u,24*u,18*u);g.fillStyle="#222";g.font=`${8*u}px IBM Plex Mono, monospace`;g.restore()}
+  // colimador + lámpara
+  arm(g,180,40*u,212*u,26*u,"#7c8791","#4a535b");
+  arm(g,180,212*u,222*u,30*u,"#2b2f33","#111");
+  g.fillStyle="#141414";g.beginPath();g.roundRect(-282*u,-38*u,44*u,76*u,5*u);g.fill();
+  if(S.power){const gl=LAMPS[lampKey()].glow;const rg=g.createRadialGradient(-259*u,0,2,-259*u,0,40*u);rg.addColorStop(0,hexA(gl,.95));rg.addColorStop(1,hexA(gl,0));
+    g.fillStyle=rg;g.beginPath();g.arc(-259*u,0,40*u,0,7);g.fill();}
+  g.fillStyle=S.power?"#fff":"#555";g.beginPath();g.arc(-259*u,0,5*u,0,7);g.fill();
+  label(g,"Colimador",-130*u,-22*u,u);label(g,"Lámpara",-259*u,52*u,u);
+  // mesa giratoria
+  g.save();g.rotate(-S.B*DEG);
+  g.fillStyle="#262b30";g.beginPath();g.arc(0,0,58*u,0,7);g.fill();g.strokeStyle="#4c565f";g.lineWidth=2*u;g.stroke();
+  g.strokeStyle="rgba(220,226,232,.55)";g.lineWidth=1;g.beginPath();g.moveTo(-54*u,0);g.lineTo(54*u,0);g.stroke();
+  g.beginPath();g.moveTo(0,-54*u);g.lineTo(0,54*u);g.setLineDash([3*u,3*u]);g.stroke();g.setLineDash([]);
+  SCREWS.forEach(a=>{g.fillStyle="#8b949c";g.beginPath();g.arc(Math.cos(a*DEG)*46*u,-Math.sin(a*DEG)*46*u,4*u,0,7);g.fill()});
+  g.restore();
+  if(S.element==="grating"){
+    const n=psiGrating();g.save();g.rotate(-n*DEG);
+    g.fillStyle="#181818";g.fillRect(-7*u,-30*u,5*u,60*u);
+    g.fillStyle=S.gratV?"rgba(170,220,255,.8)":"rgba(255,200,170,.8)";g.fillRect(-2*u,-24*u,3*u,48*u);g.restore();
+  }else if(S.element==="prism"){
+    const be=S.B+S.prismMount,R=30*u;g.beginPath();
+    for(let i=0;i<3;i++){const a=(be+120*i)*DEG;const x=Math.cos(a)*R,y=-Math.sin(a)*R;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath();
+    g.fillStyle="rgba(190,215,235,.35)";g.fill();g.strokeStyle="rgba(220,235,250,.9)";g.lineWidth=1.5*u;g.stroke();
+  }
+  // telescopio
+  arm(g,S.phi,40*u,230*u,26*u,"#7c8791","#4a535b");
+  arm(g,S.phi,170*u,236*u,30*u,"#6f7a84","#4a535b");
+  arm(g,S.phi,236*u,262*u,20*u,"#222","#000");
+  const lp=[Math.cos(S.phi*DEG)*70*u,-Math.sin(S.phi*DEG)*70*u],q=[Math.cos((S.phi-90)*DEG)*20*u,-Math.sin((S.phi-90)*DEG)*20*u];
+  g.fillStyle=S.telLock?"#cfa85e":"#3b434a";g.beginPath();g.arc(lp[0]+q[0],lp[1]+q[1],6*u,0,7);g.fill();
+  label(g,"Telescopio",Math.cos(S.phi*DEG)*150*u+q[0]*1.9,-Math.sin(S.phi*DEG)*150*u+q[1]*1.9,u);
+  g.restore();
+  $("#topInfo").textContent=`mesa ${S.tabLock?"bloqueada":"libre"} · telescopio ${S.telLock?"bloqueado":"libre"}`;
+}
+function label(g,t,x,y,u){g.font=`500 ${12*u}px "Barlow Condensed", sans-serif`;g.textAlign="center";g.fillStyle="rgba(225,230,234,.85)";g.fillText(t.toUpperCase(),x,y)}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+
+let drag=null;
+topC.addEventListener("pointerdown",e=>{
+  const r=topC.getBoundingClientRect(),s=TW/r.width,x=(e.clientX-r.left)*s-TW/2,y=TW/2-(e.clientY-r.top)*s,u=TW/600;
+  const rr=Math.hypot(x,y),a=Math.atan2(y,x)/DEG;
+  if(rr>40*u&&Math.abs(wrap180(a-S.phi))<9&&rr<275*u){
+    if(S.telLock){toast("El telescopio está bloqueado. Suelta el tornillo de bloqueo para girarlo a mano.");return}
+    drag={t:"tel",off:wrap180(S.phi-a)};
+  }else if(rr<64*u){
+    if(S.tabLock){toast("La mesa está bloqueada. Suelta su tornillo de bloqueo para girarla a mano.");return}
+    drag={t:"tab",last:a};
+  }else return;
+  topC.setPointerCapture(e.pointerId);topC.style.cursor="grabbing";
+});
+topC.addEventListener("pointermove",e=>{
+  const r=topC.getBoundingClientRect(),s=TW/r.width,x=(e.clientX-r.left)*s-TW/2,y=TW/2-(e.clientY-r.top)*s,a=Math.atan2(y,x)/DEG;
+  if(!drag){const u=TW/600,rr=Math.hypot(x,y);topC.style.cursor=(rr>40*u&&rr<275*u&&Math.abs(wrap180(a-S.phi))<9)||rr<64*u?"grab":"default";return}
+  if(drag.t==="tel"){S.phi=clamp(wrap180(a+drag.off),-148,148)}else{S.B=wrap180(S.B+wrap180(a-drag.last));drag.last=a}
+  invalidate();
+});
+topC.addEventListener("pointerup",()=>{drag=null;topC.style.cursor="grab"});
+topC.addEventListener("pointercancel",()=>{drag=null});
+
+/* ---------------- Vernier ---------------- */
+const vC=$("#vern"),vctx=vC.getContext("2d"),lupa=$("#lupa"),lctx=lupa.getContext("2d");
+let VW=900,VH=170,vpan=0,vhover=null;
+function sizeVern(){const r=vC.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);VW=Math.round(r.width*dpr);VH=Math.round(170*dpr);vC.width=VW;vC.height=VH}
+function drawVernier(g,W,H,center,ppd,R,hl){
+  // izquierda = grados mayores (como en la figura 6 del manual)
+  const X=d=>W/2-(d-center)*ppd,mid=H*0.5,u=H/170;
+  g.fillStyle="#0b0d10";g.fillRect(0,0,W,H);
+  // placa de grados (latón)
+  let gr=g.createLinearGradient(0,mid,0,H);gr.addColorStop(0,"#d9b46b");gr.addColorStop(1,"#a8833f");
+  g.fillStyle=gr;g.fillRect(0,mid,W,H-mid);
+  // placa del vernier (acero)
+  const v0=X(R),v1=X(R+30*29/60);
+  gr=g.createLinearGradient(0,0,0,mid);gr.addColorStop(0,"#9aa3aa");gr.addColorStop(1,"#cdd3d7");
+  g.fillStyle=gr;g.fillRect(Math.min(v0,v1)-60*u*Math.max(1,ppd/45),mid-62*u,Math.abs(v1-v0)+120*u*Math.max(1,ppd/45),62*u);
+  g.strokeStyle="#222";g.fillStyle="#1d1d1d";g.lineWidth=Math.max(1,0.9*u*Math.min(2,ppd/45));
+  const span=W/ppd/2+1;
+  for(let j=Math.floor((center-span)*2);j<=Math.ceil((center+span)*2);j++){
+    const d=j/2,x=X(d);if(x<-5||x>W+5)continue;const dw=wrap360(d);
+    const L=Math.abs(dw%10)<1e-6?30:Math.abs(dw%5)<1e-6?22:Math.abs(dw%1)<1e-6?15:9;
+    g.beginPath();g.moveTo(x,mid);g.lineTo(x,mid+L*u);g.stroke();
+    if(Math.abs(dw%10)<1e-6){g.font=`600 ${Math.round(20*u)}px "Barlow Condensed", sans-serif`;g.textAlign="center";g.fillText(String(Math.round(dw)%360),x,mid+52*u)}
+    else if(Math.abs(dw%1)<1e-6&&ppd/u>40){g.font=`500 ${Math.round(13*u)}px "Barlow Condensed", sans-serif`;g.textAlign="center";g.fillText(String(Math.round(dw)%360),x,mid+30*u)}
+  }
+  for(let kk=0;kk<=30;kk++){
+    const x=X(R+kk*29/60);if(x<-5||x>W+5)continue;const L=kk%10===0?26:kk%5===0?19:12;
+    g.beginPath();g.moveTo(x,mid);g.lineTo(x,mid-L*u);g.stroke();
+    if(kk%10===0){g.font=`600 ${Math.round(18*u)}px "Barlow Condensed", sans-serif`;g.textAlign="center";g.fillText(String(kk),x,mid-32*u)}
+  }
+  g.font=`600 ${Math.round(14*u)}px "Barlow Condensed", sans-serif`;g.textAlign="left";g.fillStyle="#2a2a2a";
+  const vx=Math.min(v0,v1)-48*u*Math.max(1,ppd/45);if(vx>-60&&vx<W)g.fillText("VER I",vx,mid-46*u);
+  g.strokeStyle="rgba(0,0,0,.5)";g.beginPath();g.moveTo(0,mid);g.lineTo(W,mid);g.stroke();
+  if(hl){
+    const rd=readVernier(R),lw=Math.max(2.5*u,1.5),tag=(x,y,t,c,up)=>{g.font=`600 ${Math.round(13*u)}px "IBM Plex Mono", monospace`;
+      const w=g.measureText(t).width+10*u,h=18*u,yy=up?y-h:y;x=clamp(x,w/2+2,W-w/2-2);g.fillStyle=c;g.beginPath();g.roundRect(x-w/2,yy,w,h,4*u);g.fill();
+      g.fillStyle="#10151a";g.textAlign="center";g.fillText(t,x,yy+13*u)};
+    const line=(x,y0,y1,c)=>{g.strokeStyle=c;g.lineWidth=lw;g.beginPath();g.moveTo(x,y0);g.lineTo(x,y1);g.stroke()};
+    const xb=X(rd.baseD),xz=X(R),xc=X(rd.baseD+rd.k*0.5);
+    line(xb,mid,mid+22*u,"#2f6fd6");tag(xb,mid+56*u,rd.baseTxt,"#6fa8ff",false);
+    line(xz,mid-30*u,mid,"#c0392b");tag(xz,mid-34*u,"0",  "#e2685c",true);
+    if(rd.k>0){line(xc,mid-26*u,mid+20*u,"#1e8a4a");tag(xc,mid-34*u,rd.k+"′","#6fc391",true)}
+  }
+}
+function readVernier(R){const t=Math.round(R*60),m=t%60,bm=m<30?0:30,k=m-bm,deg=Math.floor(t/60)%360;
+  return {deg,min:m,k,baseD:(t-k)/60,baseTxt:`${deg}° ${String(bm).padStart(2,"0")}′`,txt:`${deg}° ${String(m).padStart(2,"0")}′`,dec:(t/60)%360};}
+function vParams(){const z=+$("#vzoom").value,dpr=VW/Math.max(1,vC.getBoundingClientRect().width);return {ppd:VW/24*z,center:vernier()+7.25+vpan,dpr}}
+function renderVernier(){
+  const R=vernier(),p=vParams(),hl=VM!=="practica";drawVernier(vctx,VW,VH,p.center,p.ppd,R,hl);
+  if(vhover){const L=380,mag=3,s=mag*2/p.dpr;
+    lctx.setTransform(1,0,0,1,0,0);lctx.clearRect(0,0,L,L);
+    lctx.setTransform(s,0,0,s,L/2-vhover.x*p.dpr*s,L/2-vhover.y*p.dpr*s);
+    drawVernier(lctx,VW,VH,p.center,p.ppd,R,hl);
+    lctx.setTransform(1,0,0,1,0,0);
+    lctx.globalCompositeOperation="destination-in";lctx.beginPath();lctx.arc(L/2,L/2,L/2,0,7);lctx.fill();lctx.globalCompositeOperation="source-over";}
+  const rd=readVernier(R);
+  $$("#vmode .btn").forEach(b=>b.classList.toggle("on",b.dataset.vm===VM));
+  $("#vread").hidden=VM==="practica";$("#vreadNum").textContent=rd.txt;$("#vreadDec").textContent="= "+rd.dec.toFixed(2)+"°";
+  $("#vpract").hidden=VM!=="practica";$("#vsteps").hidden=VM!=="guiada";
+  if(VM==="guiada")$("#vsteps").innerHTML=`<li>El <span class="k cero">0</span> del vernier quedó justo después de la marca <span class="k base">${rd.baseTxt}</span> de la escala de grados.</li>
+    <li>La línea <span class="k coin">${rd.k}</span> del vernier coincide con una línea de la escala: suma <b>${rd.k}′</b>.</li>
+    <li>Lectura: ${rd.baseTxt} + ${rd.k}′ = <span class="k tot">${rd.txt}</span></li>`;
+  $("#vhint").textContent=VM==="practica"?"Lee los grados donde cae el cero del vernier (si queda entre dos marcas, toma la menor; las marcas van cada 30′). Luego busca la línea del vernier que coincide con una línea de la escala: ese número son los minutos. Usa la lupa pasando el ratón sobre la escala.":
+    "Rojo: el cero del vernier. Azul: la marca de la escala justo antes del cero. Verde: la línea del vernier que coincide. Pasa el ratón sobre la escala para usar la lupa; arrastra para desplazarla.";
+  $("#vzoomV").textContent=(+$("#vzoom").value).toFixed(1)+"×";
+}
+let VM=(load("spec-vm")||"directa");
+$$("#vmode .btn").forEach(b=>b.onclick=()=>{VM=b.dataset.vm;store("spec-vm",VM);$("#vfeedback").textContent="";invalidate()});
+function checkGuess(){const g=parseAng($("#vguess").value),rd=readVernier(vernier()),fb=$("#vfeedback");
+  if(isNaN(g)){fb.className="vfb no";fb.textContent="Escribe grados y minutos, por ejemplo 155 15.";return}
+  const gt=Math.round(g*60),ok=Math.abs(g*60-vernier()*60)<0.999||Math.abs(g*60-vernier()*60)>21599;
+  if(ok){fb.className="vfb ok";fb.textContent="Correcto: "+rd.txt+".";return}
+  fb.className="vfb no";fb.textContent=Math.floor(gt/60)===rd.deg?"Los grados están bien; revisa los minutos (¿pasó la marca de 30′? ¿qué línea coincide?).":"Revisa los grados: mira dónde cae el cero del vernier.";}
+$("#vcheck").onclick=checkGuess;
+$("#vguess").addEventListener("keydown",e=>{if(e.key==="Enter")checkGuess()});
+let vdrag=null;
+vC.addEventListener("pointerdown",e=>{vdrag={x:e.clientX,p:vpan};vC.setPointerCapture(e.pointerId);vC.style.cursor="grabbing";
+  if(e.pointerType!=="mouse"){vhover=null;lupa.style.display="none"}});
+vC.addEventListener("pointermove",e=>{
+  const r=vC.getBoundingClientRect();
+  if(vdrag){const p=vParams();vpan=vdrag.p+(e.clientX-vdrag.x)*p.dpr/p.ppd;invalidate();return}
+  if(e.pointerType==="mouse"){vhover={x:e.clientX-r.left,y:e.clientY-r.top};
+    lupa.style.display="block";const lw=lupa.getBoundingClientRect().width||190;
+    lupa.style.left=(vhover.x-lw/2)+"px";lupa.style.top=(vhover.y-lw/2)+"px";invalidate()}
+});
+vC.addEventListener("pointerup",()=>{vdrag=null;vC.style.cursor="grab"});
+vC.addEventListener("pointerleave",()=>{vhover=null;lupa.style.display="none";invalidate()});
+$("#vCenter").onclick=()=>{vpan=0;invalidate()};
+$("#vzoom").oninput=invalidate;
+
+/* ---------------- Burbujas ---------------- */
+function drawBubble(cv,t,ok){
+  const g=cv.getContext("2d"),W=cv.width,c=W/2;g.clearRect(0,0,W,W);
+  let gr=g.createRadialGradient(c,c,4,c,c,c);gr.addColorStop(0,"#3c4a3a");gr.addColorStop(1,"#232b22");
+  g.fillStyle="#15191d";g.beginPath();g.arc(c,c,c-2,0,7);g.fill();
+  g.fillStyle=gr;g.beginPath();g.arc(c,c,c-12,0,7);g.fill();
+  g.strokeStyle="rgba(230,235,230,.6)";g.lineWidth=2;g.beginPath();g.arc(c,c,18,0,7);g.stroke();g.beginPath();g.arc(c,c,46,0,7);g.stroke();
+  const s=110,bx=clamp(t[0]*s,-(c-34),c-34),by=clamp(t[1]*s,-(c-34),c-34),m=Math.hypot(bx,by),lim=c-34;
+  const fx=m>lim?bx*lim/m:bx,fy=m>lim?by*lim/m:by;
+  const bg=g.createRadialGradient(c+fx-5,c-fy-5,2,c+fx,c-fy,16);bg.addColorStop(0,"rgba(255,255,240,.95)");bg.addColorStop(1,ok?"rgba(150,220,170,.6)":"rgba(220,230,170,.55)");
+  g.fillStyle=bg;g.beginPath();g.arc(c+fx,c-fy,15,0,7);g.fill();
+}
+
+/* ---------------- Guía ---------------- */
+function checks(){
+  const bt=baseTilt(),rt=relTilt(),e=S.eye-S.eyeT,t=S.tel-S.telT,c=S.col-S.colT,psi=psiGrating();
+  return {base:Math.hypot(...bt)<0.06,mesa:Math.hypot(...rt)<0.06,ret:Math.abs(e)<0.12,retv:Math.abs(S.ret)<0.2&&S.retLock,
+    inf:Math.abs(t)<0.12,col:Math.abs(t)<0.12&&Math.abs(t-c)<0.12,slitv:Math.abs(S.slitRot)<0.2&&S.slitLock,
+    perp:S.element==="grating"&&S.gratV&&Math.abs(psi)<0.25&&S.tabLock,
+    cero:(()=>{const a=parseAng(T0);return !isNaN(a)&&Math.abs(wrap180(a-wrap360(S.R0-S.B)))*60<=1.01})(),
+    cal:!!(S.mdone&&S.mdone.cal)||BOOK.some(r=>!r.ex&&r.mont!=="Prisma"&&/^hg$/i.test(String(r.tubo).trim())&&(()=>{const a=parseAng(T0),b=parseAng(r.t),m=Math.abs(parseInt(r.m));if(isNaN(a)||isNaN(b)||!m)return false;return Math.abs(D_NM*Math.sin(Math.abs(wrap180(b-a))*DEG)/m-546.07)<=1.5})()),mide:!!(S.mdone&&S.mdone.mide),
+    prep:S.power&&(!S.room||S.cloth)&&S.element!=="prism"&&!S.window&&S.slitW>=0.05&&S.slitW<=0.3&&Math.abs(S.phi)<0.5};
+}
+const GUIDE=[
+ ["base","Nivela la base","Pestaña Mesa: agrega tarjetas bajo las esquinas hasta centrar la burbuja de la base."],
+ ["mesa","Nivela la mesa","Gira los tres tornillos bajo la mesa hasta centrar su burbuja (con la base ya nivelada)."],
+ ["ret","Enfoca la retícula","Con las luces del salón encendidas, desliza el ocular hasta ver los hilos nítidos."],
+ ["retv","Pon un hilo vertical","Afloja el anillo de la retícula, gírala hasta que un hilo quede vertical y vuelve a apretar."],
+ ["inf","Enfoca el telescopio a infinito","Apunta a un objeto lejano (la ventana) y enfoca el telescopio. Después no vuelvas a tocar este enfoque."],
+ ["prep","Prepara la rendija","En la pestaña Fuente, enciende la lámpara y apaga las luces del salón. Deja la mesa sin elemento, abre la rendija entre 0.05 y 0.30 mm (pestaña Enfoque) y pon el telescopio frente al colimador."],
+ ["col","Enfoca el colimador","Mirando por el telescopio, enfoca el colimador hasta que la rendija se vea nítida."],
+ ["slitv","Rendija vertical","Si la rendija se ve inclinada, afloja su anillo, enderézala y aprieta."],
+ ["perp","Pon la rejilla de frente a la luz","En la pestaña Mesa, elige la rejilla. Gira la mesa hasta que el ángulo de la rejilla (debajo de la perilla de la mesa) marque 0°. Bloquea la mesa y ya no la muevas."],
+ ["cero","Mide θ₀ (una sola vez)","Pon el hilo sobre el borde izquierdo de la rendija central, lee el vernier y escribe el valor en la casilla θ₀ del cuaderno."],
+ ["cal","Calibra con el mercurio","Cambia al tubo de mercurio (Hg) y mide su línea verde en el cuaderno. Compara la λ que te da con el valor de referencia del mercurio: si coinciden, el instrumento está listo. Si no, revisa los pasos 9 y 10."],
+ ["mide","Mide las líneas","Pon el hilo sobre cada línea, pulsa «Agregar fila» en el cuaderno y escribe la lectura del vernier. El cuaderno calcula θ = |lectura − θ₀| y λ = d·sen θ / n con el mismo θ₀ para todas."]
+];
+function completeStep(k){
+  S.mdone=S.mdone||{};
+  const on=()=>{if(!S.power){S.power=true;S.onSince=performance.now()}};
+  switch(k){
+    case "base":S.desk=[0,0,0];S.shims=[0,0,0];break;
+    case "mesa":S.screws=[0,0,0];S.tab0=[0,0];break;
+    case "ret":S.eye=S.eyeT;break;
+    case "retv":S.ret=0;S.retLock=true;break;
+    case "inf":S.tel=S.telT;S.window=false;break;
+    case "prep":on();S.room=false;S.window=false;if(S.element==="prism")S.element="none";if(S.slitW<0.05||S.slitW>0.3)S.slitW=0.12;S.phi=0;break;
+    case "col":S.tel=S.telT;S.col=S.colT;break;
+    case "slitv":S.slitRot=0;S.slitLock=true;break;
+    case "perp":S.element="grating";S.gratV=true;S.B=-S.mountErr;S.tabLock=true;break;
+    case "cero":on();S.window=false;if(S.element==="prism")S.element="none";S.phi=0;S.telLock=true;
+      T0=readVernier(vernier()).txt;store("spec-t0",T0);$("#t0in").value=T0;renderBook();break;
+    case "cal":S.mdone.cal=true;break;
+    case "mide":S.mdone.mide=true;break;
+  }
+}
+function renderGuide(){
+  const ck=checks(),ol=$("#guide");ol.classList.toggle("nostatus",!TS.guide);
+  if(!ol.children.length)ol.innerHTML=GUIDE.map(g=>`<li><div><b>${g[1]}</b><span>${g[2]}</span></div><i class="st" ${g[0]?`data-k="${g[0]}"`:""}></i></li>`).join("");
+  ol.querySelectorAll(".st[data-k]").forEach(el=>{const ok=ck[el.dataset.k];el.className="st "+(ok?"ok":"no")});
+}
+
+/* ---------------- Controles ---------------- */
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("show"),3200)}
+const LOCK_SVG=o=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="${o?"M5 7V4.5a3 3 0 0 1 5.7-1.3":"M5 7V5a3 3 0 0 1 6 0v2"}"/></svg>`;
+function setLockBtn(el,locked,txt){el.innerHTML=`${LOCK_SVG(!locked)}<span>${locked?"Bloqueado":"Libre"}</span>`;el.classList.toggle("on",locked);el.title=txt}
+function setupTabs(){$$(".tab").forEach(b=>b.onclick=()=>{$$(".tab").forEach(x=>x.setAttribute("aria-selected",x===b));
+  $$(".tabpane").forEach(p=>p.hidden=p.dataset.pane!==b.dataset.tab)})}
+function buildTubes(){
+  $("#tubes").innerHTML=Object.entries(LAMPS).map(([k,L])=>`<button class="tube" data-k="${k}" type="button" aria-pressed="false"><span class="sym">${L.sym}</span><span class="nm">${L.name}</span><span class="sw" style="background:${k==="X"?"repeating-linear-gradient(90deg,#666 0 4px,#333 4px 8px)":L.glow}"></span></button>`).join("");
+  $$(".tube").forEach(b=>b.onclick=()=>{
+    if(b.dataset.k===S.lamp)return;
+    if(S.power){toast("Apaga la fuente antes de cambiar el tubo: los tubos se calientan y trabajan a alto voltaje.");return}
+    S.lamp=b.dataset.k;invalidate();});
+}
+function buildLevels(){
+  $("#shims").innerHTML=["Esquina A","Esquina B","Esquina C"].map((n,k)=>`<span>${n}</span><span class="seg"><button class="btn small" data-sh="${k}" data-d="-1" type="button">−</button><button class="btn small" data-sh="${k}" data-d="1" type="button">+</button></span><span class="n" id="shn${k}"></span>`).join("");
+  $$("[data-sh]").forEach(b=>b.onclick=()=>{const k=+b.dataset.sh;S.shims[k]=clamp(S.shims[k]+ +b.dataset.d,0,30);invalidate()});
+  $("#screws").innerHTML=[0,1,2].map(k=>`<div class="ctl"><div class="ctl-row"><label for="sc${k}">Tornillo ${k+1}</label><span class="val" id="scv${k}"></span></div><input type="range" id="sc${k}" min="-3" max="3" step="0.01"></div>`).join("");
+  [0,1,2].forEach(k=>{const el=$("#sc"+k);el.value=S.screws[k];el.oninput=()=>{S.screws[k]=+el.value;invalidate()}});
+}
+function bindRange(id,key,fmt,guard){const el=$("#"+id);el.value=S[key];el.oninput=()=>{if(guard&&!guard()){el.value=S[key];return}S[key]=+el.value;invalidate()}}
+function syncUI(){
+  $$(".tube").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===S.lamp));
+  const L=LAMPS[S.lamp];
+  $("#tubeNote").textContent=S.lamp==="X"?"Tubo sin etiqueta: identifica el gas por sus longitudes de onda.":L.lamp?(S.lamp==="Na"?"Lámpara de sodio (va en su propio portalámparas).":"Bombilla incandescente: espectro continuo."):`Tubo de ${L.name.toLowerCase()} en la fuente de tubos espectrales.`;
+  const pb=$("#btnPower");pb.textContent=S.power?"Apagar fuente":"Encender fuente";pb.classList.toggle("on",S.power);
+  $("#lampDot").classList.toggle("on",S.power);
+  $("#dist").value=S.dist;$("#distV").textContent=S.dist.toFixed(1)+" cm";
+  $("#btnRoom").textContent=S.room?"Luces del salón: encendidas":"Luces del salón: apagadas";$("#btnRoom").classList.toggle("on",!S.room);
+  $("#btnCloth").textContent=S.cloth?"Tela opaca: puesta":"Tela opaca: quitada";$("#btnCloth").classList.toggle("on",S.cloth);
+  ["eye","tel","col","slitW","slitRot","ret"].forEach(k=>{const el=$("#"+k);if(document.activeElement!==el)el.value=S[k]});
+  $("#slitWV").textContent="≈ "+S.slitW.toFixed(2)+" mm";
+  const angTxt=(id,a,locked)=>{const el=$("#"+id),v=Math.abs(a)<0.2,ok=v&&locked;
+    el.textContent=(a<0?"−":"+")+Math.abs(a).toFixed(2)+"°"+(v?(locked?" · vertical":" · vertical, falta apretar el anillo"):"");el.classList.toggle("ok",ok);el.classList.toggle("warn",v&&!locked)};
+  angTxt("retV",S.ret,S.retLock);angTxt("slitRotV",S.slitRot,S.slitLock);
+  {const el=$("#psiV");
+    if(S.element!=="grating"){el.textContent="sin rejilla";el.className="val ang"}
+    else{const a=psiGrating(),v=Math.abs(a)<0.25;el.textContent=(a<0?"−":"+")+Math.abs(a).toFixed(2)+"°"+(v?(S.tabLock?" · de frente a la luz":" · falta bloquear la mesa"):"");
+      el.className="val ang"+(v?(S.tabLock?" ok":" warn"):"")}}
+  {const el=$("#phiV"),ok=Math.abs(S.phi)<0.5;$("#phiRow").hidden=!TS.phi;el.textContent=(S.phi<0?"−":"+")+Math.abs(S.phi).toFixed(2)+"°"+(ok?" · frente al colimador":"");el.classList.toggle("ok",ok)}
+  $("#ret").disabled=S.retLock;$("#slitRot").disabled=S.slitLock;
+  $("#retLock").textContent=S.retLock?"Anillo apretado":"Anillo flojo";$("#retLock").classList.toggle("on",!S.retLock);
+  $("#slitLock").textContent=S.slitLock?"Anillo apretado":"Anillo flojo";$("#slitLock").classList.toggle("on",!S.slitLock);
+  $("#btnWindow").textContent=S.window?"Mirando la ventana":"Apuntar a la ventana";$("#btnWindow").classList.toggle("on",S.window);
+  $$("#elemSeg .btn").forEach(b=>b.classList.toggle("on",b.dataset.el===S.element));
+  $("#gratOrientRow").hidden=S.element!=="grating";
+  $("#btnGratOrient").textContent=S.gratV?"Líneas verticales":"Líneas horizontales";
+  [0,1,2].forEach(k=>{$("#shn"+k).textContent=S.shims[k]+" tarjetas";const el=$("#sc"+k);if(document.activeElement!==el)el.value=S.screws[k];$("#scv"+k).textContent=(S.screws[k]>=0?"+":"")+S.screws[k].toFixed(2)+" vueltas"});
+  setLockBtn($("#telLock"),S.telLock,"Tornillo de bloqueo del telescopio");
+  setLockBtn($("#tabLock"),S.tabLock,"Tornillo de bloqueo de la mesa");
+  $("#knobTel").classList.toggle("disabled",!S.telLock);$("#knobTab").classList.toggle("disabled",!S.tabLock);
+  $("#knobTel").style.setProperty("--rot",(S.phi*60*6)%360+"deg");$("#knobTab").style.setProperty("--rot",(S.B*60*6)%360+"deg");
+  const ck=checks();
+  drawBubble($("#bubBase"),baseTilt(),ck.base);drawBubble($("#bubTab"),tableTilt(),Math.hypot(...tableTilt())<0.06);
+  if(S.power){const s=Math.floor((performance.now()-S.onSince)/1000);$("#timer").textContent=`encendida ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}${s>150?" · apágala entre mediciones":""}`}else $("#timer").textContent="";
+}
+function fine(which,dmin){
+  if(which==="tel"){if(!S.telLock){toast("Aprieta el bloqueo del telescopio para usar el ajuste fino.");return}S.phi=clamp(S.phi+dmin/60,-148,148)}
+  else{if(!S.tabLock){toast("Aprieta el bloqueo de la mesa para usar el ajuste fino.");return}S.B=wrap180(S.B+dmin/60)}
+  invalidate();
+}
+function setupKnob(el,which){
+  let st=null;
+  el.addEventListener("pointerdown",e=>{st={y:e.clientY,x:e.clientX,acc:0};el.setPointerCapture(e.pointerId)});
+  el.addEventListener("pointermove",e=>{if(!st)return;const d=(st.y-e.clientY)+(e.clientX-st.x);st.y=e.clientY;st.x=e.clientX;st.acc+=d*0.25;
+    const n=Math.trunc(st.acc);if(n){st.acc-=n;fine(which,n*(e.shiftKey?10:1))}});
+  el.addEventListener("pointerup",()=>st=null);
+  el.addEventListener("wheel",e=>{e.preventDefault();fine(which,(e.deltaY<0?1:-1)*(e.shiftKey?10:1))},{passive:false});
+  el.addEventListener("keydown",e=>{if(e.key==="ArrowUp"||e.key==="ArrowRight"){e.preventDefault();fine(which,e.shiftKey?10:1)}
+    if(e.key==="ArrowDown"||e.key==="ArrowLeft"){e.preventDefault();fine(which,e.shiftKey?-10:-1)}});
+}
+function setupControls(){
+  setupTabs();buildTubes();buildLevels();
+  $("#btnPower").onclick=()=>{S.power=!S.power;if(S.power)S.onSince=performance.now();invalidate()};
+  $("#dist").oninput=e=>{S.dist=+e.target.value;invalidate()};
+  $("#btnRoom").onclick=()=>{S.room=!S.room;invalidate()};
+  $("#btnCloth").onclick=()=>{S.cloth=!S.cloth;invalidate()};
+  bindRange("eye","eye");bindRange("tel","tel");bindRange("col","col");bindRange("slitW","slitW");
+  bindRange("ret","ret",null,()=>{if(S.retLock){toast("Afloja el anillo de la retícula antes de girarla.");return false}return true});
+  bindRange("slitRot","slitRot",null,()=>{if(S.slitLock){toast("Afloja el anillo de la rendija antes de girarla.");return false}return true});
+  $("#retLock").onclick=()=>{S.retLock=!S.retLock;invalidate()};
+  $("#slitLock").onclick=()=>{S.slitLock=!S.slitLock;invalidate()};
+  $("#btnWindow").onclick=()=>{S.window=!S.window;invalidate()};
+  $$("#elemSeg .btn").forEach(b=>b.onclick=()=>{S.element=b.dataset.el;invalidate()});
+  $("#btnGratOrient").onclick=()=>{S.gratV=!S.gratV;invalidate()};
+  $("#telLock").onclick=()=>{S.telLock=!S.telLock;invalidate()};
+  $("#tabLock").onclick=()=>{S.tabLock=!S.tabLock;invalidate()};
+  $$("[data-fine]").forEach(b=>{let h=null,t=null;const go=()=>fine(b.dataset.fine,+b.dataset.d);
+    b.addEventListener("pointerdown",()=>{go();t=setTimeout(()=>{h=setInterval(go,70)},380)});
+    const stop=()=>{clearTimeout(t);clearInterval(h)};b.addEventListener("pointerup",stop);b.addEventListener("pointerleave",stop);
+    b.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}});});
+  setupKnob($("#knobTel"),"tel");setupKnob($("#knobTab"),"tab");
+  document.addEventListener("keydown",e=>{
+    const tg=e.target;if(tg.matches("input,select,textarea,.knob"))return;
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();const d=(e.key==="ArrowRight"?1:-1)*(e.shiftKey?10:1);
+      if(S.telLock)fine("tel",d);else{S.phi=clamp(S.phi+d*0.1,-148,148);invalidate()}}
+  });
+  // docente
+  const dlg=$("#teacher");
+  $("#btnTeacher").onclick=()=>{$("#tAnswer").hidden=true;dlg.showModal()};
+  $("#tClose").onclick=()=>dlg.close();
+  $("#tKeyForm").addEventListener("submit",e=>{e.preventDefault();const k=$("#tKey").value.trim().toLowerCase();let h=0x811c9dc5;
+    for(const b of new TextEncoder().encode(k)){h^=b;h=Math.imul(h,0x01000193)>>>0}
+    if(h!==551779285){$("#tKeyMsg").textContent="Clave incorrecta.";return}
+    $("#tKey").value="";$("#tKeyMsg").textContent="Desbloqueado.";$("#tKeyForm").hidden=true;$("#tLocked").hidden=false});
+  $("#tSteps").innerHTML=GUIDE.map((g,i)=>`<button class="btn" type="button" data-cs="${i}"><span class="n">${i+1}</span>${g[1]}</button>`).join("")+'<button class="btn all" type="button" data-cs="all">Completar todas</button>';
+  $$("#tSteps .btn").forEach(b=>b.onclick=()=>{
+    if(b.dataset.cs==="all"){for(let i=0;i<GUIDE.length;i++)completeStep(GUIDE[i][0]);toast("Todas las etapas completadas.")}
+    else{const g=GUIDE[+b.dataset.cs];completeStep(g[0]);toast(`Paso ${+b.dataset.cs+1} completado: ${g[1]}.`)}
+    invalidate()});
+  $("#tRandom").onclick=()=>{const p=S.power;randomize(false);S.power=false;dlg.close();toast("Instrumento desajustado. Sigue la guía desde el paso 1.");invalidate();void p};
+  $("#tReveal").onclick=()=>{const a=$("#tAnswer");a.hidden=!a.hidden;const L=LAMPS[S.mystery];
+    a.textContent=`El tubo misterioso es ${L.name} (${L.sym}). Líneas más intensas: `+L.lines.filter(l=>l[1]>=0.3).map(l=>l[0].toFixed(1)).join(", ")+" nm."};
+}
+
+/* ---------------- Cuaderno ---------------- */
+let BOOK=load("spec-book")||[{ex:true,tubo:"Hg",mont:"Rejilla",linea:"verde (ejemplo)",m:"1",t0:"",t:"174 23"}];
+let T0=load("spec-t0");
+if(T0==null){const r=BOOK.find(x=>!x.ex&&x.mont!=="Prisma"&&x.t0);T0=r?r.t0:"";}
+function parseAng(s){if(!s)return NaN;const m=String(s).replace(/,/g,".").match(/(-?\d+(?:\.\d+)?)\D*(\d+(?:\.\d+)?)?/);if(!m)return NaN;return +m[1]+(m[2]?+m[2]/60:0)}
+function fmtAng(a){const t=Math.round(Math.abs(a)*60);return `${Math.floor(t/60)}° ${String(t%60).padStart(2,"0")}′`}
+function zeroFor(r){return r.mont==="Prisma"?r.t0:(r.ex&&!T0?"155 15":T0)}
+function rowCalc(r){const a=parseAng(zeroFor(r)),b=parseAng(r.t);if(isNaN(a)||isNaN(b))return {ang:"",res:""};
+  const d=Math.abs(wrap180(b-a));
+  if(r.mont==="Prisma"){const n=Math.sin((A_PRISM+d)/2*DEG)/Math.sin(A_PRISM/2*DEG);return {ang:fmtAng(d),res:"n = "+n.toFixed(4)}}
+  const m=Math.abs(parseInt(r.m));if(!m)return {ang:fmtAng(d),res:""};
+  return {ang:fmtAng(d),res:"λ = "+(D_NM*Math.sin(d*DEG)/m).toFixed(1)+" nm"}}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function renderBook(){
+  const tb=$("#book"),hasP=BOOK.some(r=>r.mont==="Prisma");
+  const a=parseAng(T0);$("#t0val").textContent=isNaN(a)?"sin medir":"= "+fmtAng(a);
+  $("#bookHead").innerHTML=`<th>#</th><th>Tubo</th><th>Montaje</th><th>Línea (color)</th><th>Orden n</th><th>Lectura en la línea</th>${hasP?"<th>θ₀ propio (prisma)</th>":""}<th>Ángulo θ</th><th>Resultado</th><th></th>`;
+  if(!BOOK.length){tb.innerHTML=`<tr><td colspan="${hasP?10:9}" class="na">Escribe θ₀ (paso 1). Luego, para cada línea, pulsa «Agregar fila» y escribe la lectura del vernier.</td></tr>`;return}
+  tb.innerHTML=BOOK.map((r,i)=>{const c=rowCalc(r),P=r.mont==="Prisma";return `<tr class="${r.ex?"example":""}" data-i="${i}">
+  <td class="num">${i+1}</td>
+  <td><input data-f="tubo" value="${esc(r.tubo)}" aria-label="Tubo" style="min-width:60px"></td>
+  <td><select data-f="mont" aria-label="Montaje"><option${!P?" selected":""}>Rejilla</option><option${P?" selected":""}>Prisma</option></select></td>
+  <td><input data-f="linea" value="${esc(r.linea)}" aria-label="Línea" style="min-width:120px"></td>
+  <td><input data-f="m" value="${esc(r.m)}" aria-label="Orden" class="num" style="min-width:50px;width:60px"></td>
+  <td><input data-f="t" value="${esc(r.t)}" aria-label="Lectura en la línea" class="num" style="min-width:90px"></td>
+  ${hasP?(P?`<td><input data-f="t0" value="${esc(r.t0)}" aria-label="theta cero de esta fila" class="num" style="min-width:90px"></td>`:`<td class="na">usa θ₀</td>`):""}
+  <td class="num" data-o="ang">${c.ang}</td><td class="res" data-o="res">${c.res}</td>
+  <td><button class="btn small ghost" data-del="${i}" type="button" aria-label="Borrar fila">✕</button></td></tr>`}).join("");
+  tb.querySelectorAll("input,select").forEach(el=>{el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{const tr=el.closest("tr"),i=+tr.dataset.i;BOOK[i][el.dataset.f]=el.value;
+    if(BOOK[i].ex){BOOK[i].ex=false;tr.classList.remove("example")}store("spec-book",BOOK);invalidate();
+    if(el.tagName==="SELECT"){renderBook();return}
+    const c=rowCalc(BOOK[i]);tr.querySelector('[data-o="ang"]').textContent=c.ang;tr.querySelector('[data-o="res"]').textContent=c.res})});
+  tb.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{BOOK.splice(+b.dataset.del,1);store("spec-book",BOOK);renderBook()});
+}
+$("#t0in").value=T0;
+$("#t0in").addEventListener("input",e=>{T0=e.target.value;store("spec-t0",T0);renderBook();invalidate()});
+$("#addRow").onclick=()=>{if(BOOK.length&&BOOK[0].ex)BOOK.shift();
+  const im=lineAtHair(),auto=im&&S.element==="grating"&&im.m!==0;
+  BOOK.push({tubo:S.lamp==="X"?"?":LAMPS[S.lamp].sym,mont:S.element==="prism"?"Prisma":"Rejilla",linea:im&&im.kind!=="reflejo"&&im.m!==0?colorName(im.lam):"",m:S.element==="prism"?"":(auto?String(Math.abs(im.m)):"1"),t0:"",t:""});
+  store("spec-book",BOOK);renderBook();const inp=$(`#book tr:last-child input[data-f="t"]`);if(inp)inp.focus()};
+$("#copyCsv").onclick=()=>{const rows=[["#","Tubo","Montaje","Linea","Orden","Lectura","theta0","Angulo theta","Resultado"]].concat(BOOK.map((r,i)=>{const c=rowCalc(r);return [i+1,r.tubo,r.mont,r.linea,r.m,r.t,zeroFor(r),c.ang,c.res]}));
+  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  navigator.clipboard.writeText(csv).then(()=>toast("Tabla copiada. Pégala en Excel, Sheets o tu notebook."),()=>toast("No se pudo copiar automáticamente en este navegador."))};
+let clearArm=false;
+$("#clearBook").onclick=()=>{if(!clearArm){clearArm=true;$("#clearBook").textContent="Confirmar: borrar todo";$("#clearBook").classList.add("on");setTimeout(()=>{clearArm=false;$("#clearBook").textContent="Borrar todo";$("#clearBook").classList.remove("on")},3000);return}
+  BOOK=[];T0="";store("spec-book",BOOK);store("spec-t0",T0);$("#t0in").value="";renderBook();clearArm=false;$("#clearBook").textContent="Borrar todo";$("#clearBook").classList.remove("on")};
+
+/* ---------------- Bucle ---------------- */
+let raf=0;
+function invalidate(){if(!raf)raf=requestAnimationFrame(frame)}
+function frame(){raf=0;IMG=computeImages();renderField();renderTop();renderVernier();syncUI();renderGuide()}
+setInterval(()=>{if(S.power)syncUI()},1000);
+randomize(false);
+setupControls();renderBook();
+const ro=new ResizeObserver(()=>{sizeTop();sizeVern();invalidate()});ro.observe(topC);ro.observe(vC);
+sizeTop();sizeVern();invalidate();
+window.__S=S;window.__img=()=>IMG;window.__vern=vernier;window.__inv=invalidate;
+</script>
+
+</body>
+</html>
